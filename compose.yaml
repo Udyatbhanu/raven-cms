@@ -1,0 +1,52 @@
+# Run with podman-compose:
+#   podman-compose up --build
+services:
+  dynamodb:
+    image: docker.io/amazon/dynamodb-local:2.5.2
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-inMemory"]
+    ports:
+      - "8000:8000"
+
+  db-setup:
+    build:
+      context: ./backend
+      dockerfile: Containerfile
+    command: ["node", "dist/scripts/setup-db.js"]
+    environment:
+      AWS_REGION: us-east-1
+      # Placeholder credentials — DynamoDB Local accepts any alphanumeric values.
+      AWS_ACCESS_KEY_ID: PLACEHOLDERACCESSKEYID
+      AWS_SECRET_ACCESS_KEY: PLACEHOLDERSECRETACCESSKEY
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_TABLE_NAME: raven-cms
+    depends_on:
+      - dynamodb
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Containerfile
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      AWS_REGION: us-east-1
+      # Placeholder credentials — DynamoDB Local accepts any alphanumeric values.
+      AWS_ACCESS_KEY_ID: PLACEHOLDERACCESSKEYID
+      AWS_SECRET_ACCESS_KEY: PLACEHOLDERSECRETACCESSKEY
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_TABLE_NAME: raven-cms
+    depends_on:
+      - dynamodb
+      - db-setup
+
+  web:
+    build:
+      context: .
+      dockerfile: Containerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_GRAPHQL_URL: http://localhost:4000/
+    depends_on:
+      - backend
