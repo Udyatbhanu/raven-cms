@@ -1,4 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Raven CMS — a Next.js admin UI with a Node.js/TypeScript GraphQL backend backed by DynamoDB.
+
+## Backend (GraphQL API)
+
+The backend lives in [`backend/`](backend/): Apollo Server + TypeScript, with DynamoDB (AWS SDK v3) for storage. It exposes queries and mutations for posts, pages, media, and site settings on port 4000.
+
+```bash
+cd backend
+cp .env.example .env   # placeholder config — replace with real AWS values for production
+npm install
+npm run db:setup       # creates the DynamoDB table and seeds sample data
+npm run dev            # GraphQL API at http://localhost:4000
+```
+
+By default `.env.example` points at DynamoDB Local (`http://localhost:8000`); the placeholder AWS keys work as-is with DynamoDB Local. To use real AWS DynamoDB, set real credentials and remove `DYNAMODB_ENDPOINT`.
+
+## Containers (Podman)
+
+Both the UI (root `Containerfile`) and backend (`backend/Containerfile`) are containerized. `compose.yaml` runs the full stack — DynamoDB Local, a one-shot table setup/seed job, the GraphQL backend, and the web UI:
+
+```bash
+podman-compose up --build
+# web: http://localhost:3000  |  GraphQL: http://localhost:4000  |  DynamoDB Local: http://localhost:8000
+```
+
+The compose file also works with `docker compose`.
 
 ## Getting Started
 
